@@ -44,6 +44,7 @@ import {
 import ProgressTracker from "../components/dashboard/ProgressTracker";
 import Markdown from "react-markdown";
 import SessionNotes from "../components/common/SessionNotes";
+import ChessLoadingIndicator from "../components/common/ChessLoadingIndicator";
 import ExpandableMarkdown from "../components/common/ExpandableMarkdown";
 import MarkdownEditor from "../components/common/MarkdownEditor";
 import AssignHomeworkModal from "../components/dashboard/AssignHomeworkModal";
@@ -430,17 +431,18 @@ export default function Classroom() {
             >
 
               {isTrainer && (
-                <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="absolute top-3 right-3 sm:top-4 sm:right-4 flex gap-1.5 sm:gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       setUpdatingSession(session);
                       setIsUpdateStatusModalOpen(true);
                     }}
-                    className="p-2 text-slate-400 hover:text-emerald-400 hover:bg-emerald-400/10 rounded-lg transition-colors"
+                    className="min-w-10 min-h-10 p-2 text-slate-300 hover:text-emerald-400 hover:bg-emerald-400/10 bg-slate-900/70 lg:bg-transparent rounded-lg transition-colors"
                     title="Update Status"
+                    aria-label="Update session status"
                   >
-                    <CheckSquare className="w-4 h-4" />
+                    <CheckSquare className="w-5 h-5" />
                   </button>
                   <button
                     onClick={(e) => {
@@ -854,9 +856,8 @@ export default function Classroom() {
             </AnimatePresence>
 
             {detailsStatus === 'loading' ? (
-              <div className="p-12 text-center text-slate-500 border border-dashed border-slate-700 rounded-2xl">
-                <div className="w-12 h-12 border-4 border-slate-700 border-t-emerald-500 rounded-full animate-spin mx-auto mb-4" />
-                <p className="text-sm">Loading sessions...</p>
+              <div className="flex min-h-48 items-center justify-center border border-dashed border-slate-700 rounded-2xl">
+                <ChessLoadingIndicator label="Loading sessions..." size="md" />
               </div>
             ) : classroom.sessions.length === 0 ? (
               <div className="p-12 text-center text-slate-500 border border-dashed border-slate-700 rounded-2xl">

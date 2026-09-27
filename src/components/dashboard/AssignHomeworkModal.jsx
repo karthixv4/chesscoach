@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { X, Upload, LayoutGrid, RotateCcw, Users, ImagePlus, Loader2, Calendar, Link as LinkIcon, Plus, Trash2 } from "lucide-react";
+import { X, Upload, LayoutGrid, RotateCcw, Users, ImagePlus, Calendar, Link as LinkIcon, Plus, Trash2, Maximize2, Minimize2 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { createHomework, updateHomework } from "../../store/classroomsSlice";
+import ChessLoadingIndicator from "../common/ChessLoadingIndicator";
 import { uploadImages } from "../../lib/cloudinaryService";
 import MarkdownEditor from "../common/MarkdownEditor";
 
@@ -42,6 +43,7 @@ export default function AssignHomeworkModal({
   const [imageFiles, setImageFiles] = useState([]);
   const [imagePreviews, setImagePreviews] = useState(homework?.imageUrls || []);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(false);
   const fileInputRef = useRef(null);
 
   // Puzzle specific
@@ -276,28 +278,43 @@ export default function AssignHomeworkModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-10 pb-10 bg-slate-900/80 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-3 bg-slate-900/80 overflow-y-auto">
       {isSubmitting && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/70 backdrop-blur-md">
-          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-2xl flex flex-col items-center gap-3">
-            <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
-            <p className="text-emerald-400 font-medium">Saving homework...</p>
+          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-2xl">
+            <ChessLoadingIndicator label="Saving homework..." size="sm" />
           </div>
         </div>
       )}
-      <div className="bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden my-8 flex flex-col max-h-[90vh]">
-        <div className="flex justify-between items-center p-6 border-b border-slate-700 bg-slate-800 z-10 shrink-0">
-          <h2 className="text-xl font-semibold text-white">Assign Homework</h2>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-white transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+      <div className={`bg-slate-800 border border-slate-700 shadow-2xl w-full overflow-hidden flex flex-col ${isMaximized ? "fixed inset-0 sm:inset-3 sm:rounded-2xl sm:w-auto sm:max-w-none sm:h-auto" : "max-w-5xl h-[96dvh] sm:h-[min(92dvh,900px)] rounded-none sm:rounded-2xl"}`}>
+        <div className="flex justify-between items-center p-4 sm:p-6 border-b border-slate-700 bg-slate-800 z-10 shrink-0">
+          <div>
+            <h2 className="text-xl font-semibold text-white">Assign Homework</h2>
+            <p className="mt-1 text-sm text-slate-400">Build an assignment with the details and materials your student needs.</p>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsMaximized((value) => !value)}
+              aria-label={isMaximized ? "Restore dialog size" : "Maximize dialog"}
+              title={isMaximized ? "Restore size" : "Maximize"}
+              className="hidden sm:inline-flex p-2 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors"
+            >
+              {isMaximized ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close homework assignment"
+              className="p-2 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
-          <div className="p-6 space-y-6 overflow-y-auto flex-1">
+          <div className="p-4 sm:p-8 space-y-6 sm:space-y-8 overflow-y-auto flex-1">
             <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1">
@@ -418,7 +435,7 @@ export default function AssignHomeworkModal({
                 value={description}
                 onChange={(val) => setDescription(val)}
                 placeholder="Explain what the student needs to do..."
-                minHeight="120px"
+                minHeight={isMaximized ? "360px" : "220px"}
               />
             </div>
 
@@ -726,7 +743,7 @@ export default function AssignHomeworkModal({
           </div>
           </div>
 
-          <div className="flex justify-end gap-3 p-6 border-t border-slate-700 bg-slate-800 shrink-0">
+          <div className="flex justify-end gap-3 p-4 sm:p-6 border-t border-slate-700 bg-slate-800 shrink-0">
             <button
                 type="button"
                 onClick={onClose}

@@ -11,6 +11,7 @@ import {
   Flame, PlusCircle, BarChart3, ThumbsUp,
 } from "lucide-react";
 import ProgressTracker from "../components/dashboard/ProgressTracker";
+import ChessLoadingIndicator from "../components/common/ChessLoadingIndicator";
 import DailyLogForm from "../components/dashboard/DailyLogForm";
 import PracticeStreak from "../components/dashboard/PracticeStreak";
 import { FEATURES } from "../config/features";
@@ -339,19 +340,8 @@ export default function StudentHome() {
   if (!classroom) {
     if (detailsStatus === "loading") {
       return (
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="flex flex-col items-center gap-4 text-slate-400">
-            <div className="relative">
-              <div className="w-16 h-16 border-4 border-slate-700 border-t-emerald-500 rounded-full animate-spin" />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div
-                  className="w-8 h-8 border-4 border-slate-600 border-t-blue-400 rounded-full animate-spin"
-                  style={{ animationDirection: "reverse" }}
-                />
-              </div>
-            </div>
-            <p className="text-sm font-medium tracking-wide">Loading your classroom...</p>
-          </div>
+        <div className="flex min-h-[60vh] items-center justify-center">
+          <ChessLoadingIndicator label="Loading your classroom..." size="lg" />
         </div>
       );
     }

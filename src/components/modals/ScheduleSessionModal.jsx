@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Calendar, Clock, Link as LinkIcon, Video, Loader2 } from "lucide-react";
+import { X, Calendar, Clock, Link as LinkIcon, Video } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { createSession, updateSession } from "../../store/classroomsSlice";
+import ChessLoadingIndicator from "../common/ChessLoadingIndicator";
 import ClockTimePicker from "../ui/ClockTimePicker";
 
 export default function ScheduleSessionModal({
@@ -92,9 +93,8 @@ export default function ScheduleSessionModal({
     <>
       {isSubmitting && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 backdrop-blur-md">
-          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-2xl flex flex-col items-center">
-            <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mb-4" />
-            <p className="text-emerald-400 font-medium animate-pulse">Saving Session...</p>
+          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-2xl">
+            <ChessLoadingIndicator label="Saving session..." size="md" />
           </div>
         </div>
       )}

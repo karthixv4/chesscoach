@@ -12,6 +12,7 @@ import Login from "./pages/Login";
 import TrainerHome from "./pages/TrainerHome";
 import StudentHome from "./pages/StudentHome";
 import Classroom from "./pages/Classroom";
+import ChessLoadingIndicator from "./components/common/ChessLoadingIndicator";
 
 function AppContent() {
   const dispatch = useDispatch();
@@ -27,8 +28,8 @@ function AppContent() {
 
   if (status === "loading") {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-slate-400">
-        <div className="w-8 h-8 border-4 border-slate-500 border-t-emerald-500 rounded-full animate-spin"></div>
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center px-4">
+        <ChessLoadingIndicator label="Opening ChessCoach..." size="lg" />
       </div>
     );
   }

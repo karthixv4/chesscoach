@@ -12,13 +12,15 @@ import {
   Play,
   FileText,
   BookOpen,
-  Loader2,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 
 import { updateSessionStatus } from "../../store/classroomsSlice";
 import ClockTimePicker from "../ui/ClockTimePicker";
 import MarkdownEditor from "../common/MarkdownEditor";
+import ChessLoadingIndicator from "../common/ChessLoadingIndicator";
 
 export default function UpdateSessionStatusModal({
   onClose,
@@ -30,6 +32,7 @@ export default function UpdateSessionStatusModal({
     state.classrooms.classrooms.find((c) => c.id === classroomId),
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(false);
 
   const extractDate = (dateString) => {
     if (!dateString) return "";
@@ -124,35 +127,47 @@ export default function UpdateSessionStatusModal({
     <>
       {isSubmitting && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 backdrop-blur-md">
-          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-2xl flex flex-col items-center">
-            <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mb-4" />
-            <p className="text-emerald-400 font-medium animate-pulse">Updating Status...</p>
+          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-2xl">
+            <ChessLoadingIndicator label="Updating session..." size="md" />
           </div>
         </div>
       )}
       <AnimatePresence>
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 sm:p-3 bg-slate-900/80 backdrop-blur-sm overflow-y-auto">
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-lg my-8 flex flex-col max-h-[90vh] overflow-hidden"
+            className={`bg-slate-800 border border-slate-700 shadow-2xl w-full flex flex-col overflow-hidden ${isMaximized ? "fixed inset-0 sm:inset-3 sm:rounded-2xl sm:w-auto sm:max-w-none sm:h-auto" : "max-w-5xl h-[96dvh] sm:h-[min(92dvh,900px)] rounded-none sm:rounded-2xl"}`}
           >
             <div className="p-4 sm:p-6 border-b border-slate-700 flex justify-between items-center bg-slate-800 z-10 shrink-0">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="p-2 bg-blue-500/10 text-blue-400 rounded-lg">
                   <AlertCircle className="w-5 h-5" />
                 </div>
-                <h2 className="text-xl font-semibold text-white">
+                <h2 className="text-lg sm:text-xl font-semibold text-white">
                   Update Session Status
                 </h2>
               </div>
-              <button
-                onClick={onClose}
-                className="text-slate-500 hover:text-white transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsMaximized((value) => !value)}
+                  aria-label={isMaximized ? "Restore dialog size" : "Maximize dialog"}
+                  title={isMaximized ? "Restore size" : "Maximize"}
+                  className="hidden sm:inline-flex p-2 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors"
+                >
+                  {isMaximized ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close update session status"
+                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
@@ -302,7 +317,7 @@ export default function UpdateSessionStatusModal({
                     value={notes}
                     onChange={(val) => setNotes(val)}
                     placeholder="Summary of what was covered... Use markdown for formatting."
-                    minHeight="100px"
+                    minHeight={isMaximized ? "360px" : "220px"}
                   />
                 </div>
 

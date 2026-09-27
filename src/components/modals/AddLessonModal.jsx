@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { X, BookOpen, Calendar, Video, Code, Loader2 } from "lucide-react";
+import { X, BookOpen, Calendar, Video, Code } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { createLesson, updateLesson } from "../../store/classroomsSlice";
 import MarkdownEditor from "../common/MarkdownEditor";
+import ChessLoadingIndicator from "../common/ChessLoadingIndicator";
 
 export default function AddLessonModal({ onClose, classroomId, lesson }) {
   const dispatch = useDispatch();
@@ -55,9 +56,8 @@ export default function AddLessonModal({ onClose, classroomId, lesson }) {
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm overflow-y-auto">
       {isSubmitting && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/70 backdrop-blur-md">
-          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-2xl flex flex-col items-center gap-3">
-            <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
-            <p className="text-emerald-400 font-medium">Saving lesson...</p>
+          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-2xl">
+            <ChessLoadingIndicator label="Saving lesson..." size="sm" />
           </div>
         </div>
       )}
