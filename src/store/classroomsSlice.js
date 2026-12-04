@@ -38,6 +38,15 @@ export const deleteClassroom = createAsyncThunk('classrooms/delete', async (id, 
   }
 });
 
+export const setStudentActive = createAsyncThunk('students/setActive', async ({ studentId, isActive }, { rejectWithValue }) => {
+  try {
+    const res = await api.patch(`/students/${studentId}/status`, { isActive });
+    return res.data;
+  } catch (error) {
+    return rejectWithValue(error.response?.data?.message || 'Failed to update student status');
+  }
+});
+
 export const addNotes = createAsyncThunk('classrooms/addNotes', async ({ classroomId, notes }, { rejectWithValue }) => {
   try {
     const res = await api.post(`/classrooms/${classroomId}/notes`, { notes });
@@ -113,6 +122,16 @@ export const fetchStudentSessions = createAsyncThunk('sessions/fetchByStudent', 
     return res.data;
   } catch (error) {
     return rejectWithValue(error.response?.data?.error || 'Failed to fetch student sessions');
+  }
+});
+
+export const fetchStudentMonthSessions = createAsyncThunk('sessions/fetchStudentMonth', async ({ studentId, startDate, endDate }, { rejectWithValue }) => {
+  try {
+    const params = new URLSearchParams({ startDate, endDate });
+    const res = await api.get(`/sessions/student/${studentId}?${params.toString()}`);
+    return res.data;
+  } catch (error) {
+    return rejectWithValue(error.response?.data?.error || 'Failed to fetch sessions for this month');
   }
 });
 
@@ -246,12 +265,15 @@ const initialState = {
   classrooms: [],
   notifications: [],
   studentSessions: [],
+  studentMonthSessions: [],
   trainerSessions: [],
   activeClassroom: null,
   status: 'idle',
   detailsStatus: 'idle', // tracks fetchClassroomDetails loading
   trainerSessionsStatus: 'idle',
   studentSessionsStatus: 'idle',
+  studentMonthSessionsStatus: 'idle',
+  studentMonthSessionsRequestId: null,
   error: null,
 };
 
@@ -330,6 +352,16 @@ const classroomsSlice = createSlice({
       }
     });
 
+    builder.addCase(setStudentActive.fulfilled, (state, action) => {
+      const { id: studentId, isActive } = action.payload;
+      state.classrooms.forEach((classroom) => {
+        if (classroom.studentId === studentId) classroom.studentIsActive = isActive;
+      });
+      if (state.activeClassroom?.studentId === studentId) {
+        state.activeClassroom.studentIsActive = isActive;
+      }
+    });
+
     // Notes
     builder.addCase(addNotes.fulfilled, (state, action) => {
       updateActiveIfMatch(state, action.payload.classroomId, (c) => {
@@ -397,6 +429,22 @@ const classroomsSlice = createSlice({
     });
     builder.addCase(fetchStudentSessions.rejected, (state) => {
       state.studentSessionsStatus = 'idle';
+    });
+    builder.addCase(fetchStudentMonthSessions.pending, (state, action) => {
+      state.studentMonthSessionsStatus = 'loading';
+      state.studentMonthSessionsRequestId = action.meta.requestId;
+    });
+    builder.addCase(fetchStudentMonthSessions.fulfilled, (state, action) => {
+      if (state.studentMonthSessionsRequestId !== action.meta.requestId) return;
+      state.studentMonthSessionsStatus = 'idle';
+      state.studentMonthSessionsRequestId = null;
+      state.studentMonthSessions = action.payload;
+    });
+    builder.addCase(fetchStudentMonthSessions.rejected, (state, action) => {
+      if (state.studentMonthSessionsRequestId !== action.meta.requestId) return;
+      state.studentMonthSessionsStatus = 'idle';
+      state.studentMonthSessionsRequestId = null;
+      state.studentMonthSessions = [];
     });
 
     builder.addCase(fetchTrainerSessions.pending, (state) => {

@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { setActiveClassroom, fetchClassrooms, deleteClassroom, fetchClassroomDetails, fetchTrainerSessions } from "../store/classroomsSlice";
+import { setActiveClassroom, fetchClassrooms, deleteClassroom, fetchClassroomDetails, fetchTrainerSessions, setStudentActive } from "../store/classroomsSlice";
 import { fetchInactiveStudents } from "../store/dailyLogsSlice";
 import { fetchReports } from "../store/reportsSlice";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Users, ChevronRight, Activity, CheckCircle,
-  Trash2, Edit2, AlertTriangle, Flame, BarChart3, Clock, Calendar, ClipboardList, Video, FileText,
+  Trash2, Edit2, AlertTriangle, Flame, BarChart3, Clock, Calendar, ClipboardList, Video, FileText, UserX, UserCheck,
 } from "lucide-react";
 import AddStudentModal from "../components/modals/AddStudentModal";
 import ConfirmationModal from "../components/modals/ConfirmationModal";
@@ -179,6 +179,8 @@ export default function TrainerHome() {
   const [reportClassroom, setReportClassroom] = useState(null);
   const [inactiveDays, setInactiveDays] = useState(3);
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [updatingStudentId, setUpdatingStudentId] = useState(null);
+  const [studentStatusError, setStudentStatusError] = useState("");
 
   const [confirmation, setConfirmation] = useState({
     isOpen: false, title: "", message: "", onConfirm: () => {},
@@ -217,6 +219,22 @@ export default function TrainerHome() {
   const handleSelectStudent = (classroomId) => {
     dispatch(setActiveClassroom(classroomId));
     navigate(`/classroom/${classroomId}`);
+  };
+
+  const handleToggleStudentActive = async (classroom) => {
+    setUpdatingStudentId(classroom.studentId);
+    setStudentStatusError("");
+    try {
+      await dispatch(setStudentActive({
+        studentId: classroom.studentId,
+        isActive: classroom.studentIsActive === false,
+      })).unwrap();
+      dispatch(fetchInactiveStudents(inactiveDays));
+    } catch (error) {
+      setStudentStatusError(typeof error === "string" ? error : "Failed to update student status.");
+    } finally {
+      setUpdatingStudentId(null);
+    }
   };
 
   if (status === "loading" && classrooms.length === 0) {
@@ -472,6 +490,11 @@ export default function TrainerHome() {
           <h2 className="text-xl font-semibold">Your Students</h2>
           <span className="text-xs text-slate-500">Click a student for analytics</span>
         </div>
+        {studentStatusError && (
+          <p role="alert" className="mx-5 mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+            {studentStatusError}
+          </p>
+        )}
         <div className="divide-y divide-slate-700/50">
           {classrooms.map((classroom, i) => {
             const activityData = inactivityMap[classroom.id];
@@ -507,7 +530,9 @@ export default function TrainerHome() {
                       <h3 className={`font-medium text-lg truncate ${FEATURES.ENABLE_PRACTICE_LOGS && isFlagged ? "text-red-300" : "group-hover:text-emerald-400"} transition-colors`}>
                         {classroom.studentName}
                       </h3>
-                      {FEATURES.ENABLE_PRACTICE_LOGS && <ActivityBadge studentData={activityData} />}
+                      {classroom.studentIsActive === false ? (
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 border border-slate-600">Inactive</span>
+                      ) : FEATURES.ENABLE_PRACTICE_LOGS && <ActivityBadge studentData={activityData} />}
                       {/* Pending evaluation pill */}
                       {detailsStatus === "loading" && !classroom.homework ? (
                         <span className="w-16 h-5 rounded-full bg-slate-700/60 animate-pulse inline-block" />
@@ -564,6 +589,16 @@ export default function TrainerHome() {
 
                 {/* Right: action buttons */}
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end sm:justify-start">
+                  <button
+                    onClick={() => handleToggleStudentActive(classroom)}
+                    disabled={updatingStudentId === classroom.studentId}
+                    className={`p-2 rounded-lg transition-colors disabled:opacity-50 ${classroom.studentIsActive === false ? "text-emerald-400 hover:bg-emerald-400/10" : "text-amber-400 hover:bg-amber-400/10"}`}
+                    title={classroom.studentIsActive === false ? "Mark student active" : "Mark student inactive"}
+                    aria-label={classroom.studentIsActive === false ? `Mark ${classroom.studentName} active` : `Mark ${classroom.studentName} inactive`}
+                  >
+                    {classroom.studentIsActive === false ? <UserCheck className="w-5 h-5" /> : <UserX className="w-5 h-5" />}
+                  </button>
+
                   {/* Analytics button */}
                   {FEATURES.ENABLE_PRACTICE_LOGS && (
                     <button

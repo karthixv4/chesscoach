@@ -7,6 +7,9 @@ export const loginUser = createAsyncThunk('auth/login', async (credentials, { re
     localStorage.setItem('token', response.data.token);
     return response.data;
   } catch (error) {
+    if (error.response?.data?.error === 'StudentInactive') {
+      localStorage.removeItem('token');
+    }
     return rejectWithValue(error.response?.data?.message || 'Login failed');
   }
 });
@@ -27,7 +30,7 @@ export const fetchMe = createAsyncThunk('auth/me', async (_, { rejectWithValue }
     return response.data;
   } catch (error) {
     localStorage.removeItem('token');
-    return rejectWithValue('Session expired');
+    return rejectWithValue(error.response?.data?.message || 'Session expired');
   }
 });
 
@@ -104,6 +107,7 @@ const authSlice = createSlice({
       })
       .addCase(fetchMe.rejected, (state, action) => {
         state.status = 'failed';
+        state.error = action.payload;
         state.user = null;
         state.isAuthenticated = false;
       });

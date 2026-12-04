@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { fetchClassrooms, fetchStudentSessions, fetchClassroomDetails } from "../store/classroomsSlice";
+import { fetchClassrooms, fetchStudentSessions, fetchStudentMonthSessions, fetchClassroomDetails } from "../store/classroomsSlice";
 import { fetchDailyLogs } from "../store/dailyLogsSlice";
 import { fetchReports, acknowledgeReport } from "../store/reportsSlice";
 import { useNavigate } from "react-router-dom";
@@ -236,7 +236,7 @@ function ReportsTab({ reports, classroomId, dispatch }) {
 export default function StudentHome() {
 
   const { user } = useSelector((state) => state.auth);
-  const { classrooms, status, detailsStatus, studentSessions, studentSessionsStatus } = useSelector(
+  const { classrooms, status, detailsStatus, studentSessions, studentSessionsStatus, studentMonthSessions, studentMonthSessionsStatus } = useSelector(
     (state) => state.classrooms
   );
   const { logs, todayLog } = useSelector((state) => state.dailyLogs);
@@ -248,6 +248,10 @@ export default function StudentHome() {
   const [scheduleSubTab, setScheduleSubTab] = useState("calendar"); // "calendar" | "upcoming" | "past"
   const [assignmentSubTab, setAssignmentSubTab] = useState("pending"); // "pending" | "completed"
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [viewedMonth, setViewedMonth] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  });
   const [showLogModal, setShowLogModal] = useState(false);
   const [selectedSession, setSelectedSession] = useState(null);
 
@@ -381,6 +385,12 @@ export default function StudentHome() {
       ? studentSessions
       : classroom.sessions || [];
 
+  const monthlySessionCount = studentMonthSessions.length;
+  const viewedMonthLabel = new Date(`${viewedMonth}-01T00:00:00`).toLocaleDateString(undefined, {
+    month: "long",
+    year: "numeric",
+  });
+
   const UPCOMING_STATUSES = ["SCHEDULED", "POSTPONED", "PREPONED", "ONGOING"];
 
   const upcomingSessions = allSessions.filter(
@@ -462,11 +472,11 @@ export default function StudentHome() {
 
   const stats = [
     {
-      label: "Total Sessions",
-      value: allSessions.length,
+      label: `Sessions in ${viewedMonthLabel}`,
+      value: monthlySessionCount,
       icon: Calendar,
       color: "blue",
-      loading: sessionsLoading,
+      loading: studentMonthSessionsStatus === "loading",
     },
     {
       label: "Pending Tasks",
@@ -800,9 +810,12 @@ export default function StudentHome() {
                       className="border-t border-slate-700/50"
                     >
                       <CalendarView
-                        sessions={allSessions}
-                        isLoading={studentSessionsStatus === "loading"}
-                        onMonthChange={({ startDate, endDate }) => dispatch(fetchStudentSessions({ studentId: user.id, startDate, endDate }))}
+                        sessions={studentMonthSessions}
+                        isLoading={studentMonthSessionsStatus === "loading"}
+                        onMonthChange={({ startDate, endDate }) => {
+                          setViewedMonth(startDate.slice(0, 7));
+                          dispatch(fetchStudentMonthSessions({ studentId: user.id, startDate, endDate }));
+                        }}
                         userRole="student"
                         onSessionClick={(session) => setSelectedSession(session)}
                       />
