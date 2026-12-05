@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Users, ChevronRight, Activity, CheckCircle,
-  Trash2, Edit2, AlertTriangle, Flame, BarChart3, Clock, Calendar, ClipboardList, Video, FileText, UserX, UserCheck,
+  Trash2, Edit2, AlertTriangle, Flame, BarChart3, Clock, Calendar, ClipboardList, Video, FileText, MoreHorizontal, UserX, UserCheck,
 } from "lucide-react";
 import AddStudentModal from "../components/modals/AddStudentModal";
 import ConfirmationModal from "../components/modals/ConfirmationModal";
@@ -181,6 +181,7 @@ export default function TrainerHome() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [updatingStudentId, setUpdatingStudentId] = useState(null);
   const [studentStatusError, setStudentStatusError] = useState("");
+  const [openStudentMenuId, setOpenStudentMenuId] = useState(null);
 
   const [confirmation, setConfirmation] = useState({
     isOpen: false, title: "", message: "", onConfirm: () => {},
@@ -237,6 +238,19 @@ export default function TrainerHome() {
     }
   };
 
+  const requestStudentStatusChange = (classroom) => {
+    const isActive = classroom.studentIsActive !== false;
+    setOpenStudentMenuId(null);
+    setConfirmation({
+      isOpen: true,
+      title: isActive ? "Mark Student Inactive" : "Reactivate Student",
+      message: isActive
+        ? `${classroom.studentName} will no longer be able to sign in. Their existing records will be kept.`
+        : `${classroom.studentName} will be able to sign in again.`,
+      onConfirm: () => handleToggleStudentActive(classroom),
+    });
+  };
+
   if (status === "loading" && classrooms.length === 0) {
     return (
       <div className="space-y-8">
@@ -282,6 +296,9 @@ export default function TrainerHome() {
   }
 
   const flaggedCount = inactiveStudents?.flaggedCount ?? 0;
+  const orderedClassrooms = [...classrooms].sort(
+    (a, b) => Number(a.studentIsActive === false) - Number(b.studentIsActive === false)
+  );
 
   return (
     <div className="space-y-8">
@@ -496,9 +513,10 @@ export default function TrainerHome() {
           </p>
         )}
         <div className="divide-y divide-slate-700/50">
-          {classrooms.map((classroom, i) => {
+          {orderedClassrooms.map((classroom, i) => {
+            const isInactive = classroom.studentIsActive === false;
             const activityData = inactivityMap[classroom.id];
-            const isFlagged = activityData?.flagged;
+            const isFlagged = !isInactive && activityData?.flagged;
 
             return (
               <motion.div
@@ -507,7 +525,7 @@ export default function TrainerHome() {
                 transition={{ delay: i * 0.08 }}
                 key={classroom.id}
                 className={`p-4 sm:p-5 transition-colors flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 group ${
-                  isFlagged ? "hover:bg-red-500/5" : "hover:bg-slate-700/30"
+                  isInactive ? "opacity-60 hover:bg-slate-700/10" : isFlagged ? "hover:bg-red-500/5" : "hover:bg-slate-700/30"
                 }`}
               >
                 {/* Left: avatar + info */}
@@ -517,6 +535,8 @@ export default function TrainerHome() {
                     className={`w-12 h-12 rounded-full flex items-center justify-center text-lg font-semibold shrink-0 ${
                       FEATURES.ENABLE_PRACTICE_LOGS && isFlagged
                         ? "bg-red-500/15 text-red-400 ring-2 ring-red-500/30"
+                        : isInactive
+                        ? "bg-slate-800 text-slate-500"
                         : FEATURES.ENABLE_PRACTICE_LOGS && activityData?.daysInactive === 0
                         ? "bg-emerald-500/15 text-emerald-400 ring-2 ring-emerald-500/20"
                         : "bg-slate-700 text-slate-300"
@@ -527,16 +547,16 @@ export default function TrainerHome() {
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className={`font-medium text-lg truncate ${FEATURES.ENABLE_PRACTICE_LOGS && isFlagged ? "text-red-300" : "group-hover:text-emerald-400"} transition-colors`}>
+                      <h3 className={`font-medium text-lg truncate ${isInactive ? "text-slate-400" : FEATURES.ENABLE_PRACTICE_LOGS && isFlagged ? "text-red-300" : "group-hover:text-emerald-400"} transition-colors`}>
                         {classroom.studentName}
                       </h3>
-                      {classroom.studentIsActive === false ? (
+                      {isInactive ? (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 border border-slate-600">Inactive</span>
                       ) : FEATURES.ENABLE_PRACTICE_LOGS && <ActivityBadge studentData={activityData} />}
                       {/* Pending evaluation pill */}
-                      {detailsStatus === "loading" && !classroom.homework ? (
+                      {!isInactive && detailsStatus === "loading" && !classroom.homework ? (
                         <span className="w-16 h-5 rounded-full bg-slate-700/60 animate-pulse inline-block" />
-                      ) : (
+                      ) : !isInactive ? (
                         (() => {
                           const pendingHw = (classroom.homework || []).filter(
                             (h) => h.status?.toLowerCase() === "submitted"
@@ -562,9 +582,9 @@ export default function TrainerHome() {
                             </Tooltip>
                           ) : null;
                         })()
-                      )}
+                      ) : null}
                     </div>
-                    <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    {!isInactive && <div className="flex items-center gap-2 mt-1 flex-wrap">
                       {/* Assignments count */}
                       <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-slate-700/50 text-slate-400 border border-slate-600/40 font-medium cursor-default select-none">
                         <Activity className="w-3 h-3" />
@@ -583,24 +603,14 @@ export default function TrainerHome() {
                         sessions={classroom.sessions}
                         isLoading={detailsStatus === "loading" && !classroom.sessions}
                       />
-                    </div>
+                    </div>}
                   </div>
                 </div>
 
                 {/* Right: action buttons */}
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end sm:justify-start">
-                  <button
-                    onClick={() => handleToggleStudentActive(classroom)}
-                    disabled={updatingStudentId === classroom.studentId}
-                    className={`p-2 rounded-lg transition-colors disabled:opacity-50 ${classroom.studentIsActive === false ? "text-emerald-400 hover:bg-emerald-400/10" : "text-amber-400 hover:bg-amber-400/10"}`}
-                    title={classroom.studentIsActive === false ? "Mark student active" : "Mark student inactive"}
-                    aria-label={classroom.studentIsActive === false ? `Mark ${classroom.studentName} active` : `Mark ${classroom.studentName} inactive`}
-                  >
-                    {classroom.studentIsActive === false ? <UserCheck className="w-5 h-5" /> : <UserX className="w-5 h-5" />}
-                  </button>
-
                   {/* Analytics button */}
-                  {FEATURES.ENABLE_PRACTICE_LOGS && (
+                  {!isInactive && FEATURES.ENABLE_PRACTICE_LOGS && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -614,7 +624,7 @@ export default function TrainerHome() {
                   )}
 
                   {/* Monthly report button */}
-                  {FEATURES.ENABLE_MONTHLY_REPORTS && (
+                  {!isInactive && FEATURES.ENABLE_MONTHLY_REPORTS && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -627,17 +637,54 @@ export default function TrainerHome() {
                     </button>
                   )}
 
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setEditingStudent({ id: classroom.id, studentName: classroom.studentName });
-                      setIsAddStudentModalOpen(true);
+                  <div
+                    className="relative"
+                    onBlur={(event) => {
+                      if (!event.currentTarget.contains(event.relatedTarget)) setOpenStudentMenuId(null);
                     }}
-                    className="p-2 text-slate-500 hover:text-emerald-400 hover:bg-emerald-400/10 rounded-lg transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-                    title="Edit student"
                   >
-                    <Edit2 className="w-5 h-5" />
-                  </button>
+                    <button
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setOpenStudentMenuId(openStudentMenuId === classroom.studentId ? null : classroom.studentId);
+                      }}
+                      className="p-2 text-slate-500 hover:text-emerald-400 hover:bg-emerald-400/10 rounded-lg transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                      title="Student options"
+                      aria-label={`Options for ${classroom.studentName}`}
+                      aria-haspopup="menu"
+                      aria-expanded={openStudentMenuId === classroom.studentId}
+                    >
+                      <MoreHorizontal className="w-5 h-5" />
+                    </button>
+                    {openStudentMenuId === classroom.studentId && (
+                      <div role="menu" className="absolute right-0 bottom-full z-30 mb-1 w-48 rounded-xl border border-slate-700 bg-slate-900 p-1.5 shadow-xl">
+                        <button
+                          role="menuitem"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setOpenStudentMenuId(null);
+                            setEditingStudent({ id: classroom.id, studentName: classroom.studentName });
+                            setIsAddStudentModalOpen(true);
+                          }}
+                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-slate-800"
+                        >
+                          <Edit2 className="h-4 w-4" /> Edit student
+                        </button>
+                        <button
+                          role="menuitem"
+                          disabled={updatingStudentId === classroom.studentId}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            requestStudentStatusChange(classroom);
+                          }}
+                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+                        >
+                          {isInactive ? <UserCheck className="h-4 w-4 text-emerald-400" /> : <UserX className="h-4 w-4 text-amber-400" />}
+                          {isInactive ? "Mark active" : "Mark inactive"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
 
                   <button
                     onClick={(e) => {
